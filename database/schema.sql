@@ -6,7 +6,6 @@ CREATE TABLE users (
     password_hash TEXT NOT NULL
 );
 
-
 CREATE TABLE textbooks (
     textbook_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
