@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Messages{% endblock %}
+{# Context: conversations (each has .listing, .other_user, .last_message with message_text and time_sent) #}
+{% block content %}
+<h1 class="h3 mb-3">Messages</h1>
+<div class="list-group shadow-sm">
+  {% for convo in conversations %}
+    <a href="{% url 'message_thread' convo.listing.pk convo.other_user.pk %}" class="list-group-item list-group-item-action">
+      <div class="d-flex justify-content-between">
+        <strong>{{ convo.other_user.first_name }} {{ convo.other_user.last_name }}</strong>
+        <small class="text-muted">{{ convo.last_message.time_sent|date:"M j, g:i A" }}</small>
+      </div>
+      <div class="small text-muted">About: {{ convo.listing.textbook.title }}</div>
+      <div class="text-truncate">{{ convo.last_message.message_text }}</div>
+    </a>
+  {% empty %}
+    <div class="list-group-item text-muted">No messages yet. Open a listing and choose "Message seller" to start a conversation.</div>
+  {% endfor %}
+</div>
+{% endblock %}

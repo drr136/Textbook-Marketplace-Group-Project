@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Browse textbooks{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Find a textbook</h1>
+
+<form method="get" class="row g-2 mb-4">
+  <div class="col-md-5">
+    <input type="search" name="q" class="form-control" placeholder="Title, author, or ISBN" value="{{ request.GET.q }}">
+  </div>
+  <div class="col-md-3">
+    <input type="text" name="subject" class="form-control" placeholder="Subject" value="{{ request.GET.subject }}">
+  </div>
+  <div class="col-md-2">
+    <select name="condition" class="form-select">
+      <option value="">Any condition</option>
+      <option>New</option><option>Like new</option><option>Good</option><option>Fair</option><option>Poor</option>
+    </select>
+  </div>
+  <div class="col-md-2 d-grid">
+    <button class="btn btn-dark" type="submit">Search</button>
+  </div>
+</form>
+
+{# Context: listings (each with .textbook and .user) #}
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+  {% for listing in listings %}
+    <div class="col">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body">
+          <h2 class="h5 card-title">{{ listing.textbook.title }}</h2>
+          <p class="text-muted mb-1">{{ listing.textbook.author }}{% if listing.textbook.edition %}, {{ listing.textbook.edition }} ed.{% endif %}</p>
+          <p class="mb-2"><span class="badge text-bg-secondary">{{ listing.condition }}</span>
+            {% if listing.textbook.subject %}<span class="badge text-bg-light border">{{ listing.textbook.subject }}</span>{% endif %}</p>
+          <p class="price fs-5 mb-0">${{ listing.price }}</p>
+        </div>
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+          <small class="text-muted">Sold by {{ listing.user.first_name }}</small>
+          <a href="{% url 'listing_detail' listing.pk %}" class="btn btn-sm btn-outline-dark">View</a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-secondary">No listings match your search. Try fewer filters, or <a href="{% url 'listing_create' %}">list a book of your own</a>.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

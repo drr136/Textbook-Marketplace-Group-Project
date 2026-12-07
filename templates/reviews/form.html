@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Write a review{% endblock %}
+{# Context: form (rating 1-5, review_text), order #}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6">
+  <h1 class="h3 mb-1">Review {{ order.listing.user.first_name }}</h1>
+  <p class="text-muted">For: {{ order.listing.textbook.title }}</p>
+  <form method="post" class="bs-form card card-body shadow-sm" novalidate>
+    {% csrf_token %}
+    {% include 'includes/form_fields.html' %}
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-dark">Post review</button>
+      <a href="{% url 'order_detail' order.pk %}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Add a textbook{% endblock %}
+{# Context: form (title, author, isbn, edition, subject) #}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6">
+  <h1 class="h3 mb-3">Add a textbook</h1>
+  <form method="post" class="bs-form card card-body shadow-sm" novalidate>
+    {% csrf_token %}
+    {% include 'includes/form_fields.html' %}
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-dark">Save textbook</button>
+      <a href="{% url 'listing_create' %}" class="btn btn-outline-secondary">Back to listing</a>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}My orders{% endblock %}
+{# Context: bought_orders, sold_orders (each order has .listing.textbook, .listing.user, .buyer, total_price, status, purchase_date) #}
+{% block content %}
+<h1 class="h3 mb-3">My orders</h1>
+
+<h2 class="h5">Books I bought</h2>
+<div class="table-responsive mb-4">
+  <table class="table table-hover bg-white align-middle">
+    <thead><tr><th>Textbook</th><th>Seller</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for order in bought_orders %}
+      <tr>
+        <td>{{ order.listing.textbook.title }}</td>
+        <td>{{ order.listing.user.first_name }}</td>
+        <td>{{ order.purchase_date|date:"M j, Y" }}</td>
+        <td>${{ order.total_price }}</td>
+        <td><span class="badge text-bg-secondary">{{ order.status }}</span></td>
+        <td><a href="{% url 'order_detail' order.pk %}" class="btn btn-sm btn-outline-dark">Details</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="text-muted">You haven't bought anything yet. <a href="{% url 'listing_list' %}">Browse textbooks</a>.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="h5">Books I sold</h2>
+<div class="table-responsive">
+  <table class="table table-hover bg-white align-middle">
+    <thead><tr><th>Textbook</th><th>Buyer</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for order in sold_orders %}
+      <tr>
+        <td>{{ order.listing.textbook.title }}</td>
+        <td>{{ order.buyer.first_name }}</td>
+        <td>{{ order.purchase_date|date:"M j, Y" }}</td>
+        <td>${{ order.total_price }}</td>
+        <td><span class="badge text-bg-secondary">{{ order.status }}</span></td>
+        <td><a href="{% url 'order_detail' order.pk %}" class="btn btn-sm btn-outline-dark">Details</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="text-muted">No sales yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

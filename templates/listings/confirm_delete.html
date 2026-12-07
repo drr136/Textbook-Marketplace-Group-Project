@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Delete listing{% endblock %}
+{# Context: listing #}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6">
+  <div class="card card-body shadow-sm">
+    <h1 class="h4">Delete this listing?</h1>
+    <p>{{ listing.textbook.title }} at ${{ listing.price }} will be removed. This can't be undone.</p>
+    <form method="post" class="d-flex gap-2">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">Delete listing</button>
+      <a href="{% url 'listing_detail' listing.pk %}" class="btn btn-outline-secondary">Keep listing</a>
+    </form>
+  </div>
+</div></div>
+{% endblock %}
