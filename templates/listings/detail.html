@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}{{ listing.textbook.title }}{% endblock %}
+
+{# Context: listing, seller_reviews (list), average_rating #}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <h1 class="h3">{{ listing.textbook.title }}</h1>
+    <p class="text-muted">{{ listing.textbook.author }}{% if listing.textbook.edition %} &middot; {{ listing.textbook.edition }} edition{% endif %}</p>
+
+    <dl class="row">
+      <dt class="col-sm-3">ISBN</dt><dd class="col-sm-9">{{ listing.textbook.isbn|default:"Not provided" }}</dd>
+      <dt class="col-sm-3">Subject</dt><dd class="col-sm-9">{{ listing.textbook.subject|default:"Not provided" }}</dd>
+      <dt class="col-sm-3">Condition</dt><dd class="col-sm-9">{{ listing.condition }}</dd>
+      <dt class="col-sm-3">Status</dt><dd class="col-sm-9">{{ listing.status }}</dd>
+      <dt class="col-sm-3">Listed</dt><dd class="col-sm-9">{{ listing.date_listed|date:"M j, Y" }}</dd>
+    </dl>
+
+    {% if listing.description %}
+      <h2 class="h6">Seller's notes</h2>
+      <p>{{ listing.description }}</p>
+    {% endif %}
+
+    <h2 class="h5 mt-4">Reviews of {{ listing.user.first_name }}</h2>
+    {% for review in seller_reviews %}
+      <div class="border-bottom py-2">
+        <strong>{{ review.rating }}/5</strong> from {{ review.reviewer.first_name }}
+        <small class="text-muted">{{ review.review_date|date:"M j, Y" }}</small>
+        {% if review.review_text %}<p class="mb-0">{{ review.review_text }}</p>{% endif %}
+      </div>
+    {% empty %}
+      <p class="text-muted">No reviews yet.</p>
+    {% endfor %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <p class="price display-6 mb-3">${{ listing.price }}</p>
+        {% if listing.status == 'Available' %}
+          <a href="{% url 'order_create' listing.pk %}" class="btn btn-dark w-100 mb-2">Buy this book</a>
+          <a href="{% url 'message_thread' listing.pk listing.user.pk %}" class="btn btn-outline-dark w-100 mb-2">Message seller</a>
+        {% else %}
+          <div class="alert alert-secondary mb-2">This listing is no longer available.</div>
+        {% endif %}
+        <a href="{% url 'profile' listing.user.pk %}" class="small">View {{ listing.user.first_name }}'s profile</a>
+
+        {% if user == listing.user %}
+          <hr>
+          <a href="{% url 'listing_update' listing.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+          <a href="{% url 'listing_delete' listing.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

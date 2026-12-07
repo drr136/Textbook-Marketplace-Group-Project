@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Conversation{% endblock %}
+{# Context: chat_messages (oldest first), listing, other_user, form (message_text) #}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <h1 class="h4 mb-0">{{ other_user.first_name }} {{ other_user.last_name }}</h1>
+  <p class="text-muted">About <a href="{% url 'listing_detail' listing.pk %}">{{ listing.textbook.title }}</a></p>
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-body" style="max-height: 55vh; overflow-y: auto;">
+      {% for msg in chat_messages %}
+        <div class="d-flex mb-2 {% if msg.sender == user %}justify-content-end{% endif %}">
+          <div class="p-2 rounded {% if msg.sender == user %}bg-dark text-white{% else %}bg-light border{% endif %}" style="max-width: 80%;">
+            {{ msg.message_text }}
+            <div class="small {% if msg.sender == user %}text-white-50{% else %}text-muted{% endif %}">{{ msg.time_sent|date:"M j, g:i A" }}</div>
+          </div>
+        </div>
+      {% empty %}
+        <p class="text-muted mb-0">No messages yet. Say hello below.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <form method="post" class="bs-form d-flex gap-2" novalidate>
+    {% csrf_token %}
+    <div class="flex-grow-1">{{ form.message_text }}</div>
+    <button type="submit" class="btn btn-dark">Send</button>
+  </form>
+</div></div>
+{% endblock %}

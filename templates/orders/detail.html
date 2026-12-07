@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Order #{{ order.pk }}{% endblock %}
+{# Context: order (with .buyer, .listing.user, .listing.textbook), has_reviewed (true if a review exists for this order) #}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+  <h1 class="h3 mb-3">Order #{{ order.pk }}</h1>
+  <div class="card card-body shadow-sm">
+    <dl class="row mb-0">
+      <dt class="col-sm-4">Textbook</dt><dd class="col-sm-8">{{ order.listing.textbook.title }}</dd>
+      <dt class="col-sm-4">Buyer</dt><dd class="col-sm-8">{{ order.buyer.first_name }} {{ order.buyer.last_name }}</dd>
+      <dt class="col-sm-4">Seller</dt><dd class="col-sm-8">{{ order.listing.user.first_name }} {{ order.listing.user.last_name }}</dd>
+      <dt class="col-sm-4">Placed</dt><dd class="col-sm-8">{{ order.purchase_date|date:"M j, Y g:i A" }}</dd>
+      <dt class="col-sm-4">Total</dt><dd class="col-sm-8 price">${{ order.total_price }}</dd>
+      <dt class="col-sm-4">Status</dt><dd class="col-sm-8">{{ order.status }}</dd>
+    </dl>
+  </div>
+  <div class="mt-3 d-flex gap-2">
+    {% if user == order.buyer and order.status == 'Completed' and not has_reviewed %}
+      <a href="{% url 'review_create' order.pk %}" class="btn btn-dark">Review the seller</a>
+    {% elif has_reviewed %}
+      <span class="text-muted align-self-center">You've reviewed this order.</span>
+    {% endif %}
+    <a href="{% url 'order_list' %}" class="btn btn-outline-secondary">Back to orders</a>
+  </div>
+</div></div>
+{% endblock %}

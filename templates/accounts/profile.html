@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}{{ profile_user.first_name }} {{ profile_user.last_name }}{% endblock %}
+{# Context: profile_user, listings, reviews, average_rating #}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h3 mb-1">{{ profile_user.first_name }} {{ profile_user.last_name }}</h1>
+  <p class="text-muted mb-0">
+    {% if average_rating %}Average rating: <strong>{{ average_rating|floatformat:1 }}/5</strong> from {{ reviews|length }} review{{ reviews|length|pluralize }}
+    {% else %}No reviews yet{% endif %}
+  </p>
+</div>
+
+<h2 class="h5">Listings</h2>
+<div class="table-responsive mb-4">
+  <table class="table table-hover bg-white align-middle">
+    <thead><tr><th>Textbook</th><th>Condition</th><th>Price</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for listing in listings %}
+      <tr>
+        <td>{{ listing.textbook.title }}</td>
+        <td>{{ listing.condition }}</td>
+        <td>${{ listing.price }}</td>
+        <td><span class="badge text-bg-secondary">{{ listing.status }}</span></td>
+        <td><a href="{% url 'listing_detail' listing.pk %}" class="btn btn-sm btn-outline-dark">View</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="text-muted">No listings yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="h5">Reviews</h2>
+{% for review in reviews %}
+  <div class="border-bottom py-2">
+    <strong>{{ review.rating }}/5</strong> from {{ review.reviewer.first_name }}
+    <small class="text-muted">{{ review.review_date|date:"M j, Y" }}</small>
+    {% if review.review_text %}<p class="mb-0">{{ review.review_text }}</p>{% endif %}
+  </div>
+{% empty %}
+  <p class="text-muted">No reviews yet.</p>
+{% endfor %}
+{% endblock %}

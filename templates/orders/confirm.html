@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Confirm purchase{% endblock %}
+{# Context: listing #}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6">
+  <div class="card card-body shadow-sm">
+    <h1 class="h4">Confirm your purchase</h1>
+    <dl class="row mb-3">
+      <dt class="col-sm-4">Textbook</dt><dd class="col-sm-8">{{ listing.textbook.title }}</dd>
+      <dt class="col-sm-4">Seller</dt><dd class="col-sm-8">{{ listing.user.first_name }} {{ listing.user.last_name }}</dd>
+      <dt class="col-sm-4">Condition</dt><dd class="col-sm-8">{{ listing.condition }}</dd>
+      <dt class="col-sm-4">Total</dt><dd class="col-sm-8 price">${{ listing.price }}</dd>
+    </dl>
+    <form method="post" class="d-flex gap-2">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-dark">Place order</button>
+      <a href="{% url 'listing_detail' listing.pk %}" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+  </div>
+</div></div>
+{% endblock %}
