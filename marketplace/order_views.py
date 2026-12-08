@@ -35,6 +35,33 @@ def order_detail(request, pk):
 
 @login_required
 def order_create(request, listing_pk):
+    if request.method == "POST":
+        with transaction.atomic():
+            # 1. Lock the row until the transaction finishes
+            listing = get_object_or_404(
+                Listing.objects.select_for_update(), 
+                pk=listing_pk
+            )
+            # Check if it is still available (preventing race conditions)
+            if listing.status != "Available":  # Or Listing.Status.AVAILABLE
+                messages.error(request, "Sorry, this listing is no longer available.")
+                return redirect("listing_detail", pk=listing.pk)
+            order = Order.objects.create(
+                buyer=request.user,
+                listing=listing,
+                total_price=listing.price,
+                status="Pending",  # Or Order.Status.PENDING
+            )
+            listing.status = "Pending"
+            listing.save(update_fields=["status"])
+
+        # Redirect outside the atomic block after the transaction commits
+        messages.success(request, "Your order has been placed!")
+        return redirect("order_detail", pk=order.pk)
+
+    # GET: Render the "Confirm your purchase" page (no row lock needed here)
+    listing = get_object_or_404(Listing, pk=listing_pk)
+    return render(request, "orders/order_confirm.html", {"listing": listing})
     """
     GET: the "Confirm your purchase" page.
 
