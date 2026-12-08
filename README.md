@@ -57,16 +57,16 @@ The 12 automated tests cover public pages, listing CRUD and validation, combined
 
 ## Team contributions
 
-**Dan** designed the six related tables, their keys and constraints, and the ER diagram. The schema defines the relationships the Django models use.
+**Dan** Database Design and Structure: ER diagram, schema.sql, tables, foreign keys, and constraints.
 
-**Jerome** mapped the SQL tables to Django models and built the account, listing, messaging, and review flows. He added form validation, the Neon connection setup, and realistic demo data.
+**Jerome** Backend and Core Functionality: Django models, views, CRUD, database connections, and validation.
 
-**Bobby** built the Bootstrap templates, navigation, forms, and responsive page layouts that students use to browse and manage listings.
+**Bobby** Frontend and User Experience: HTML, Bootstrap, navigation, forms, and page layout.
 
-**Veronica** developed the purchase and sale operations, search filters, and sales dashboard, including the subject-level aggregation and recent completed sales.
+**Veronica** Advanced Features and Database Operations: Tranactions, dashboard, search/filtering, and multi-table queries.
 
-**Truphena** configured the Django deployment for Vercel and Neon, added the personal order-history CSV export, wrote the PostgreSQL tests and README, and fixed integration errors found while exercising the public pages and order flow.
+**Truphena** Deployment, Testing, and Additional Features: Vercel, Neon configuration, second additional feature, testing, and README.
 
-## How AI was used
+## AI use
 
-We used AI to brainstorm six database constraints, double-check the SQL schema against the Django models, and edit this README. ChatGPT helped configure and review the app’s Vercel and Neon settings. It also helped implement the order-history CSV export, fix checkout and dashboard errors, and write and run the PostgreSQL tests.
+We used AI to brainstorm six database constraints, double-check the SQL schema against the Django models, and edit the README. AI helped fix checkout and dashboard errors and tests.
