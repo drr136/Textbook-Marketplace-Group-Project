@@ -26,6 +26,9 @@ urlpatterns = [
     # orders
     path("listings/<int:listing_pk>/buy/", order_views.order_create, name="order_create"),
     path("orders/", order_views.order_list, name="order_list"),
+    path("orders/history.csv", order_views.order_export, name="order_export"),
+    path("orders/<int:pk>/confirm/", order_views.confirm_order, name="confirm_order"),
+    path("orders/<int:pk>/cancel/", order_views.cancel_order, name="cancel_order"),
     path("orders/<int:pk>/", order_views.order_detail, name="order_detail"),
     path("orders/<int:order_pk>/review/", views.review_create, name="review_create"),
 
@@ -33,9 +36,5 @@ urlpatterns = [
     path("messages/", views.inbox, name="inbox"),
     path("messages/<int:listing_pk>/<int:user_pk>/", views.message_thread, name="message_thread"),
 
-    #dashboard
-    path("dashboard/", views.dashboard, name="dashboard"),
-
-    # dashboard (Part 4)
     path("dashboard/", views.dashboard, name="dashboard"),
 ]
