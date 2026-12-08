@@ -264,3 +264,43 @@ def dashboard(request):
         "recent_sales": recent_sales,
     }
     return render(request, "dashboard.html", context)
+
+
+
+def listing_list(request):
+    # Base queryset: only show Available listings and join related textbook/seller data
+    listings = (
+        Listing.objects.filter(status="Available")
+        .select_related("textbook", "seller")
+        .order_by("-id")
+    )
+
+    q = request.GET.get("q", "").strip()
+    subject = request.GET.get("subject", "").strip()
+    condition = request.GET.get("condition", "").strip()
+
+   
+    if q:
+        listings = listings.filter(
+            Q(textbook__title__icontains=q)
+            | Q(textbook__author__icontains=q)
+            | Q(textbook__isbn__icontains=q)
+        )
+    if subject:
+        listings = listings.filter(textbook__subject__iexact=subject)
+    if condition:
+        listings = listings.filter(condition__iexact=condition)
+    subjects = (
+        Textbook.objects.values_list("subject", flat=True)
+        .distinct()
+        .order_by("subject")
+    )
+
+    context = {
+        "listings": listings,
+        "subjects": subjects,
+        "q": q,
+        "selected_subject": subject,
+        "selected_condition": condition,
+    }
+    return render(request, "listings/list.html", context)
