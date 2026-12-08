@@ -57,7 +57,6 @@ def order_create(request, listing_pk):
 
     if request.method == "POST":
         with transaction.atomic():
-            # 1. Lock the listing row until the transaction commits/rolls back
             listing = get_object_or_404(
                 Listing.objects.select_for_update(),
                 pk=listing_id,
@@ -135,3 +134,111 @@ def order_create(request, listing_pk):
         messages.info(request, "Placing orders is not switched on yet.")
         return redirect("listing_detail", pk=listing.pk)
     return render(request, "orders/confirm.html", {"listing": listing})
+
+
+def create_order(request, listing_id):
+    if request.method == "GET":
+        listing = get_object_or_404(Listing, pk=listing_id)
+        
+        if listing.seller == request.user:
+            messages.error(request, "You cannot purchase your own listing.")
+            return redirect("listings:detail", pk=listing.pk)
+
+        if listing.status != "Available":
+            messages.error(request, "This listing is no longer available.")
+            return redirect("listings:detail", pk=listing.pk)
+
+        return render(request, "orders/confirm.html", {"listing": listing})
+
+    if request.method == "POST":
+        with transaction.atomic():
+            # 1. Lock the listing row until the transaction commits/rolls back
+            listing = get_object_or_404(
+                Listing.objects.select_for_update(),
+                pk=listing_id,
+            )
+
+            # Re-check ownership and availability inside the lock
+            if listing.seller == request.user:
+                messages.error(request, "You cannot purchase your own listing.")
+                return redirect("listings:detail", pk=listing.pk)
+
+            if listing.status != "Available":
+                messages.error(
+                    request,
+                    "Sorry, this listing was just reserved or sold.",
+                )
+                return redirect("listings:detail", pk=listing.pk)
+            order = Order.objects.create(
+                buyer=request.user,
+                listing=listing,
+                total_price=listing.price,
+                status="Pending",
+            )
+            listing.status = "Pending"
+            listing.save(update_fields=["status"])
+
+        messages.success(request, "Order placed! Your purchase is now pending.")
+        return redirect("orders:detail", pk=order.pk)
+
+    return redirect("listings:detail", pk=listing_id)
+
+
+
+@login_required
+@require_POST
+def confirm_order(request, order_id):
+    with transaction.atomic():
+        order = get_object_or_404(
+            Order.objects.select_for_update(),
+            pk=order_id,
+        )
+        listing = get_object_or_404(
+            Listing.objects.select_for_update(),
+            pk=order.listing_id,
+        )
+
+        # Only the seller can confirm the sale
+        if listing.seller != request.user:
+            messages.error(request, "Only the seller can confirm this sale.")
+            return redirect("orders:detail", pk=order.pk)
+
+        if order.status != "Pending":
+            messages.error(request, "Only pending orders can be confirmed.")
+            return redirect("orders:detail", pk=order.pk)
+
+        order.status = "Completed"
+        order.save(update_fields=["status"])
+
+        listing.status = "Sold"
+        listing.save(update_fields=["status"])
+
+    messages.success(request, "Sale confirmed! The listing is now marked as Sold.")
+    return redirect("orders:detail", pk=order.pk)
+
+
+@login_required
+@require_POST
+def cancel_order(request, order_id):
+    with transaction.atomic():
+        order = get_object_or_404(
+            Order.objects.select_for_update(),
+            pk=order_id,
+        )
+        listing = get_object_or_404(
+            Listing.objects.select_for_update(),
+            pk=order.listing_id,
+        )
+        if request.user != order.buyer and request.user != listing.seller:
+            messages.error(request, "You do not have permission to cancel this order.")
+            return redirect("orders:detail", pk=order.pk)
+
+        if order.status != "Pending":
+            messages.error(request, "Completed orders cannot be cancelled.")
+            return redirect("orders:detail", pk=order.pk)
+
+        listing.status = "Available"
+        listing.save(update_fields=["status"])
+
+    messages.info(request, "Order cancelled. The listing is Available again.")
+    return redirect("listings:detail", pk=listing.pk)
