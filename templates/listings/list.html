@@ -14,7 +14,9 @@
   <div class="col-md-2">
     <select name="condition" class="form-select">
       <option value="">Any condition</option>
-      <option>New</option><option>Like new</option><option>Good</option><option>Fair</option><option>Poor</option>
+      {% for value, label in conditions %}
+        <option value="{{ value }}"{% if value == selected_condition %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
     </select>
   </div>
   <div class="col-md-2 d-grid">
