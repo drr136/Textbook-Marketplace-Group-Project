@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Sales Summary Dashboard{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1000px; margin: 2rem auto;">
+  <h1>Sales Summary Dashboard</h1>
+
+  {# Top-Level KPI Cards #}
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 1.5rem 0;">
+    <div class="card" style="padding: 1rem; border: 1px solid #ddd; border-radius: 6px;">
+      <div style="font-size: 0.875rem; color: #666;">Total Listings</div>
+      <div style="font-size: 1.75rem; font-weight: bold;">{{ total_listings }}</div>
+    </div>
+
+    <div class="card" style="padding: 1rem; border: 1px solid #ddd; border-radius: 6px;">
+      <div style="font-size: 0.875rem; color: #666;">Available Listings</div>
+      <div style="font-size: 1.75rem; font-weight: bold;">{{ available_listings }}</div>
+    </div>
+
+    <div class="card" style="padding: 1rem; border: 1px solid #ddd; border-radius: 6px;">
+      <div style="font-size: 0.875rem; color: #666;">Pending Orders</div>
+      <div style="font-size: 1.75rem; font-weight: bold;">{{ pending_orders }}</div>
+    </div>
+
+    <div class="card" style="padding: 1rem; border: 1px solid #ddd; border-radius: 6px;">
+      <div style="font-size: 0.875rem; color: #666;">Completed Sales</div>
+      <div style="font-size: 1.75rem; font-weight: bold;">{{ completed_sales_count }}</div>
+    </div>
+
+    <div class="card" style="padding: 1rem; border: 1px solid #ddd; border-radius: 6px;">
+      <div style="font-size: 0.875rem; color: #666;">Total Revenue</div>
+      <div style="font-size: 1.75rem; font-weight: bold;">${{ total_revenue|floatformat:2 }}</div>
+    </div>
+  </div>
+
+  {# GROUP BY textbooks.subject Table #}
+  <h2>Listings &amp; Completed Sales by Subject</h2>
+  <table class="table" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+    <thead>
+      <tr style="border-bottom: 2px solid #333; text-align: left;">
+        <th style="padding: 0.75rem;">Subject</th>
+        <th style="padding: 0.75rem;">Total Listings</th>
+        <th style="padding: 0.75rem;">Available</th>
+        <th style="padding: 0.75rem;">Completed Sales</th>
+        <th style="padding: 0.75rem;">Completed Revenue</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in subject_summary %}
+        <tr style="border-bottom: 1px solid #ddd;">
+          <td style="padding: 0.75rem;">{{ row.textbook__subject|default:"Uncategorized" }}</td>
+          <td style="padding: 0.75rem;">{{ row.total_listings }}</td>
+          <td style="padding: 0.75rem;">{{ row.available_listings }}</td>
+          <td style="padding: 0.75rem;">{{ row.completed_sales }}</td>
+          <td style="padding: 0.75rem;">${{ row.total_revenue|floatformat:2 }}</td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="5" style="padding: 1rem; text-align: center; color: #666;">
+            No listings or sales data available yet.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {# Recent Completed Sales #}
+  <h2 style="margin-top: 2.5rem;">Recent Completed Sales</h2>
+  <table class="table" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+    <thead>
+      <tr style="border-bottom: 2px solid #333; text-align: left;">
+        <th style="padding: 0.75rem;">Order #</th>
+        <th style="padding: 0.75rem;">Textbook</th>
+        <th style="padding: 0.75rem;">Subject</th>
+        <th style="padding: 0.75rem;">Buyer</th>
+        <th style="padding: 0.75rem;">Price</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for order in recent_sales %}
+        <tr style="border-bottom: 1px solid #ddd;">
+          <td style="padding: 0.75rem;">
+            <a href="{% url 'orders:detail' order.pk %}">#{{ order.pk }}</a>
+          </td>
+          <td style="padding: 0.75rem;">{{ order.listing.textbook.title }}</td>
+          <td style="padding: 0.75rem;">{{ order.listing.textbook.subject }}</td>
+          <td style="padding: 0.75rem;">{{ order.buyer.username }}</td>
+          <td style="padding: 0.75rem;">${{ order.total_price|floatformat:2 }}</td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="5" style="padding: 1rem; text-align: center; color: #666;">
+            No completed sales yet.
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
