@@ -1,10 +1,3 @@
-"""
-Order views: a buyer's purchase requests and a seller's sales.
-
-Reading orders is here. Writing them (placing an order, a seller confirming or cancelling
-a sale) is Part 4: each of those changes two tables at once, so each runs in a transaction.
-"""
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
@@ -14,7 +7,6 @@ from .models import Listing, Order, Review
 
 @login_required
 def order_list(request):
-    """My orders: what I bought, and what others bought from me (orders JOIN listings JOIN textbooks JOIN users)."""
     me = request.user
     bought_orders = Order.objects.filter(buyer=me).select_related("listing__textbook", "listing__user")
     sold_orders = Order.objects.filter(listing__user=me).select_related("listing__textbook", "buyer")
@@ -35,15 +27,6 @@ def order_detail(request, pk):
 
 @login_required
 def order_create(request, listing_pk):
-    """
-    GET: the "Confirm your purchase" page.
-
-    POST (Part 4): place the order in one transaction (transaction.atomic):
-      1. lock the listing row (select_for_update) and check it is still Available,
-      2. INSERT the order: buyer = request.user, total_price = listing.price, status Pending,
-      3. UPDATE the listing's status to Pending,
-    so the order and the listing change together or not at all.
-    """
     listing = get_object_or_404(Listing.objects.select_related("textbook", "user"), pk=listing_pk)
     if listing.user_id == request.user.pk:
         messages.error(request, "You cannot buy your own listing.")

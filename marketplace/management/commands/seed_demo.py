@@ -1,12 +1,3 @@
-"""
-python manage.py seed_demo          fill the empty database with demo data
-python manage.py seed_demo --reset  delete ALL rows in the six tables first, then fill
-
-Every demo account gets the password in SEED_PASSWORD (set it in .env). The two accounts
-to demo with are buyer@example.edu and seller@example.edu. The data is the same on every
-run (fixed random seed), and it is written in one transaction: all of it, or none.
-"""
-
 import os
 import random
 from datetime import timedelta
@@ -19,7 +10,7 @@ from django.utils import timezone
 
 from marketplace.models import Listing, Message, Order, Review, Textbook, User
 
-USERS = [  # (first, last, email); the first two are the demo accounts
+USERS = [
     ("Riley", "Chen", "buyer@example.edu"),
     ("Jordan", "Patel", "seller@example.edu"),
     ("Maya", "Rodriguez", None), ("Ethan", "Kim", None), ("Aisha", "Mohammed", None),
@@ -28,7 +19,7 @@ USERS = [  # (first, last, email); the first two are the demo accounts
     ("Marcus", "Johnson", None),
 ]
 
-TEXTBOOKS = [  # (title, author, edition, subject, new price)
+TEXTBOOKS = [
     ("Calculus: Early Transcendentals", "James Stewart", "8th", "Mathematics", 180),
     ("Thomas' Calculus", "George B. Thomas Jr.", "14th", "Mathematics", 165),
     ("Linear Algebra and Its Applications", "David C. Lay", "5th", "Mathematics", 140),
@@ -83,7 +74,7 @@ NOTES = [
     None, None, None,
 ]
 
-CHATS = [  # alternating buyer, seller
+CHATS = [
     ["Hi! Is this still available?", "Yes, it is!", "Great, I'll put in a purchase request."],
     ["Does it come with the access code?", "No, sorry, just the book itself.", "That's fine, I only need the book."],
     ["Would you take a little less for it?", "I can take $5 off if you pick it up this week.", "Deal, thanks!"],
@@ -123,7 +114,7 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             if options["reset"]:
-                for model in [Review, Order, Message, Listing, Textbook, User]:  # children before parents
+                for model in [Review, Order, Message, Listing, Textbook, User]:
                     model.objects.all().delete()
             self.seed(password)
 
@@ -136,7 +127,7 @@ class Command(BaseCommand):
     def seed(self, password):
         rng = random.Random(2026)
         now = timezone.now().replace(second=0, microsecond=0)
-        hashed = make_password(password)  # hash once; every demo account shares it
+        hashed = make_password(password)
 
         users = User.objects.bulk_create([
             User(first_name=f, last_name=l, email=e or f"{f}.{l}@example.edu".lower(), password=hashed)
@@ -149,7 +140,6 @@ class Command(BaseCommand):
         ])
         new_price = {tb.pk: Decimal(row[4]) for tb, row in zip(textbooks, TEXTBOOKS)}
 
-        # Listings: every textbook once, a third of them twice; the demo seller gets several.
         picks = textbooks + rng.sample(textbooks, 12)
         listings = []
         for i, textbook in enumerate(picks):
@@ -163,16 +153,15 @@ class Command(BaseCommand):
             ))
         listings = Listing.objects.bulk_create(listings)
 
-        # Orders: 12 completed and 6 pending. The demo buyer has bought some; the demo seller has sold some.
         sellers_listings = [l for l in listings if l.user == seller]
         others = [l for l in listings if l.user not in (seller, buyer)]
         rng.shuffle(others)
         ordered = ([(l, buyer) for l in others[:4]]
                    + [(l, rng.choice(users[2:])) for l in sellers_listings[:3]]
                    + [(l, rng.choice([u for u in users[2:] if u != l.user])) for l in others[4:15]])
-        statuses = ([Order.COMPLETED] * 3 + [Order.PENDING]          # demo buyer
-                    + [Order.COMPLETED] * 2 + [Order.PENDING]        # demo seller
-                    + [Order.COMPLETED] * 7 + [Order.PENDING] * 4)   # everyone else
+        statuses = ([Order.COMPLETED] * 3 + [Order.PENDING]
+                    + [Order.COMPLETED] * 2 + [Order.PENDING]
+                    + [Order.COMPLETED] * 7 + [Order.PENDING] * 4)
         orders = []
         for (listing, who), status in zip(ordered, statuses):
             when = min(listing.date_listed + timedelta(days=rng.randint(1, 8), minutes=rng.randint(0, 600)),
@@ -183,7 +172,6 @@ class Command(BaseCommand):
         orders = Order.objects.bulk_create(orders)
         Listing.objects.bulk_update([o.listing for o in orders], ["status"])
 
-        # Messages: a short chat before every order, plus questions about books still for sale.
         chats = [(o.listing, o.buyer, o.purchase_date) for o in orders]
         for listing in [l for l in listings if l.status == Listing.AVAILABLE and l.user != buyer][:5]:
             chats.append((listing, buyer, now - timedelta(hours=rng.randint(3, 48))))
@@ -192,7 +180,6 @@ class Command(BaseCommand):
         msgs = []
         for listing, asker, until in chats:
             lines = rng.choice(CHATS)
-            # The day before `until`, starting between 9am and 3pm, one message every 1-2 hours.
             start = (until - timedelta(days=1)).replace(hour=rng.randint(9, 15), minute=rng.randint(0, 59))
             for n, text in enumerate(lines):
                 from_buyer = n % 2 == 0
@@ -202,7 +189,6 @@ class Command(BaseCommand):
                                     time_sent=start + timedelta(hours=n * 2, minutes=rng.randint(0, 50))))
         Message.objects.bulk_create(msgs)
 
-        # Reviews: most completed orders, but leave one of the demo buyer's unreviewed to demo the form.
         completed = [o for o in orders if o.status == Order.COMPLETED]
         reviewed = completed[1:-2]
         reviews = []

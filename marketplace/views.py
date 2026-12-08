@@ -1,14 +1,3 @@
-"""
-Views: accounts, listings (full CRUD, the core record), textbooks, messages and reviews.
-
-Every view follows the same pattern:
-  GET  -> read rows through the models and render a template,
-  POST -> validate a form; if valid, write to the database and redirect (so a refresh
-          never submits twice); if not, show the same page again with the error messages.
-
-Order views are in order_views.py.
-"""
-
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -22,19 +11,16 @@ from .models import Listing, Message, Order, Review, User
 
 
 def _reviews_of(seller):
-    """Reviews a seller received (reviews JOIN users for the reviewer's name) and their average."""
     reviews = seller.reviews_received.select_related("reviewer")
     return list(reviews), reviews.aggregate(avg=Avg("rating"))["avg"]
 
-
-# ---------------------------------------------------------------- accounts
 
 def register(request):
     if request.user.is_authenticated:
         return redirect("listing_list")
     form = RegisterForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        user = form.save()  # INSERT INTO users
+        user = form.save()
         login(request, user)
         messages.success(request, f"Welcome, {user.first_name}! Your account is ready.")
         return redirect("listing_list")
@@ -52,10 +38,7 @@ def profile(request, pk):
     })
 
 
-# ---------------------------------------------------------------- listings (CRUD)
-
 def listing_list(request):
-    """Browse: every available listing with its textbook and seller (listings JOIN textbooks JOIN users)."""
     listings = Listing.objects.filter(status=Listing.AVAILABLE).select_related("textbook", "user")
     return render(request, "listings/list.html", {"listings": listings})
 
@@ -75,16 +58,15 @@ def listing_create(request):
     form = ListingForm(request.POST or None, initial={"textbook": request.GET.get("textbook")})
     if request.method == "POST" and form.is_valid():
         listing = form.save(commit=False)
-        listing.user = request.user  # the seller is whoever is logged in, never a form field
+        listing.user = request.user
         listing.status = Listing.AVAILABLE
-        listing.save()  # INSERT INTO listings
+        listing.save()
         messages.success(request, "Your listing is live.")
         return redirect("listing_detail", pk=listing.pk)
     return render(request, "listings/form.html", {"form": form})
 
 
 def _refuse_change(request, listing):
-    """Business rules for editing or deleting a listing. Returns a redirect if the change is not allowed."""
     if listing.user_id != request.user.pk:
         messages.error(request, "You can only change your own listings.")
         return redirect("listing_detail", pk=listing.pk)
@@ -102,7 +84,7 @@ def listing_update(request, pk):
         return refused
     form = ListingUpdateForm(request.POST or None, instance=listing)
     if request.method == "POST" and form.is_valid():
-        form.save()  # UPDATE listings SET ... WHERE listing_id = pk
+        form.save()
         messages.success(request, "Your listing was updated.")
         return redirect("listing_detail", pk=listing.pk)
     return render(request, "listings/form.html", {"form": form, "listing": listing})
@@ -115,30 +97,24 @@ def listing_delete(request, pk):
     if refused:
         return refused
     if request.method == "POST":
-        # Deletes the listing's chat messages first (on_delete=CASCADE), then the listing itself.
         listing.delete()
         messages.success(request, f"Your listing for {listing.textbook.title} was deleted.")
         return redirect("profile", pk=request.user.pk)
     return render(request, "listings/confirm_delete.html", {"listing": listing})
 
 
-# ---------------------------------------------------------------- textbooks
-
 @login_required
 def textbook_create(request):
     form = TextbookForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        textbook = form.save()  # INSERT INTO textbooks
+        textbook = form.save()
         messages.success(request, f"Added {textbook.title}. Now set your price and condition.")
         return redirect(f"{reverse('listing_create')}?textbook={textbook.pk}")
     return render(request, "textbooks/form.html", {"form": form})
 
 
-# ---------------------------------------------------------------- messages
-
 @login_required
 def inbox(request):
-    """One row per conversation (a listing + the other student), showing the latest message."""
     me = request.user
     latest_first = (Message.objects.filter(Q(sender=me) | Q(receiver=me))
                     .select_related("sender", "receiver", "listing__textbook")
@@ -162,7 +138,6 @@ def message_thread(request, listing_pk, user_pk):
         messages.info(request, "This is your own listing. Messages from buyers show up in your inbox.")
         return redirect("listing_detail", pk=listing.pk)
     if listing.user_id not in (me.pk, other_user.pk):
-        # A conversation about a listing is always between its seller and one other student.
         messages.error(request, "You can only message the seller of this listing.")
         return redirect("listing_detail", pk=listing.pk)
 
@@ -170,7 +145,7 @@ def message_thread(request, listing_pk, user_pk):
     if request.method == "POST":
         if form.is_valid():
             Message.objects.create(sender=me, receiver=other_user, listing=listing,
-                                   message_text=form.cleaned_data["message_text"])  # INSERT INTO messages
+                                   message_text=form.cleaned_data["message_text"])
             return redirect("message_thread", listing_pk=listing.pk, user_pk=other_user.pk)
         for error in form.errors.get("message_text", []):
             messages.error(request, error)
@@ -182,8 +157,6 @@ def message_thread(request, listing_pk, user_pk):
         "chat_messages": chat_messages, "listing": listing, "other_user": other_user, "form": form,
     })
 
-
-# ---------------------------------------------------------------- reviews
 
 @login_required
 def review_create(request, order_pk):
@@ -203,13 +176,12 @@ def review_create(request, order_pk):
     if request.method == "POST" and form.is_valid():
         review = form.save(commit=False)
         review.reviewer = request.user
-        review.reviewed_user = order.listing.user  # the seller
+        review.reviewed_user = order.listing.user
         review.order = order
         try:
             with transaction.atomic():
-                review.save()  # INSERT INTO reviews
+                review.save()
         except IntegrityError:
-            # UNIQUE (order_id) in the database: a second review of the same order (e.g. a double click).
             messages.info(request, "You have already reviewed this order.")
             return redirect("order_detail", pk=order.pk)
         messages.success(request, f"Thanks! Your review of {order.listing.user.first_name} is posted.")
@@ -217,8 +189,5 @@ def review_create(request, order_pk):
     return render(request, "reviews/form.html", {"form": form, "order": order})
 
 
-# ---------------------------------------------------------------- dashboard
-
 def dashboard(request):
-    """Placeholder until Part 4 adds the sales summary (GROUP BY) here."""
     return render(request, "dashboard.html")
