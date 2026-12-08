@@ -218,7 +218,49 @@ def review_create(request, order_pk):
 
 
 # ---------------------------------------------------------------- dashboard
-
 def dashboard(request):
-    """Placeholder until Part 4 adds the sales summary (GROUP BY) here."""
-    return render(request, "dashboard.html")
+    total_listings = Listing.objects.count()
+    available_listings = Listing.objects.filter(status="Available").count()
+    pending_orders = Order.objects.filter(status="Pending").count()
+
+    completed_orders_qs = Order.objects.filter(status="Completed")
+    completed_sales_count = completed_orders_qs.count()
+    total_revenue = completed_orders_qs.aggregate(
+        total=Coalesce(Sum("total_price"), Decimal("0.00"))
+    )["total"]
+    subject_summary = (
+        Listing.objects.values("textbook__subject")
+        .annotate(
+            total_listings=Count("id", distinct=True),
+            available_listings=Count(
+                "id",
+                filter=Q(status="Available"),
+                distinct=True,
+            ),
+            completed_sales=Count(
+                "order",
+                filter=Q(order__status="Completed"),
+                distinct=True,
+            ),
+            total_revenue=Coalesce(
+                Sum("order__total_price", filter=Q(order__status="Completed")),
+                Decimal("0.00"),
+            ),
+        )
+        .order_by("-completed_sales", "-total_listings", "textbook__subject")
+    )
+    recent_sales = (
+        completed_orders_qs.select_related("buyer", "listing__textbook", "listing__seller")
+        .order_by("-id")[:5]
+    )
+
+    context = {
+        "total_listings": total_listings,
+        "available_listings": available_listings,
+        "pending_orders": pending_orders,
+        "completed_sales_count": completed_sales_count,
+        "total_revenue": total_revenue,
+        "subject_summary": subject_summary,
+        "recent_sales": recent_sales,
+    }
+    return render(request, "dashboard.html", context)
