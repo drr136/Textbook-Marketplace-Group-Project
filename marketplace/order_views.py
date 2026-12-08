@@ -35,7 +35,60 @@ def order_detail(request, pk):
 
 @login_required
 def order_create(request, listing_pk):
+    
+    """
+    GET: Render the 'Confirm your purchase' page.
+    POST: Atomically lock the listing, verify it is still Available,
+          create a Pending order, and mark the listing as Pending.
+    """
+    if request.method == "GET":
+        listing = get_object_or_404(Listing, pk=listing_id)
+
+        # Prevent sellers from buying their own listing
+        if listing.seller == request.user:
+            messages.error(request, "You cannot purchase your own listing.")
+            return redirect("listings:detail", pk=listing.pk)
+
+        if listing.status != "Available":
+            messages.error(request, "This listing is no longer available.")
+            return redirect("listings:detail", pk=listing.pk)
+
+        return render(request, "orders/confirm.html", {"listing": listing})
+
     if request.method == "POST":
+        with transaction.atomic():
+            # 1. Lock the listing row until the transaction commits/rolls back
+            listing = get_object_or_404(
+                Listing.objects.select_for_update(),
+                pk=listing_id,
+            )
+
+            if listing.seller == request.user:
+                messages.error(request, "You cannot purchase your own listing.")
+                return redirect("listings:detail", pk=listing.pk)
+
+            if listing.status != "Available":
+                messages.error(
+                    request,
+                    "Sorry, this listing was just reserved or sold.",
+                )
+                return redirect("listings:detail", pk=listing.pk)
+
+            order = Order.objects.create(
+                buyer=request.user,
+                listing=listing,
+                total_price=listing.price,
+                status="Pending",
+            )
+            listing.status = "Pending"
+            listing.save(update_fields=["status"])
+
+        messages.success(request, "Order placed! Your purchase is now pending.")
+        return redirect("orders:detail", pk=order.pk)
+
+    return redirect("listings:detail", pk=listing_id)
+    '''
+     if request.method == "POST":
         with transaction.atomic():
             # 1. Lock the row until the transaction finishes
             listing = get_object_or_404(
@@ -58,7 +111,7 @@ def order_create(request, listing_pk):
         # Redirect outside the atomic block after the transaction commits
         messages.success(request, "Your order has been placed!")
         return redirect("order_detail", pk=order.pk)
-
+    '''
     # GET: Render the "Confirm your purchase" page (no row lock needed here)
     listing = get_object_or_404(Listing, pk=listing_pk)
     return render(request, "orders/order_confirm.html", {"listing": listing})
