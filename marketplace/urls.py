@@ -33,6 +33,9 @@ urlpatterns = [
     path("messages/", views.inbox, name="inbox"),
     path("messages/<int:listing_pk>/<int:user_pk>/", views.message_thread, name="message_thread"),
 
+    #dashboard
+    path("dashboard/", views.dashboard, name="dashboard"),
+
     # dashboard (Part 4)
     path("dashboard/", views.dashboard, name="dashboard"),
 ]
