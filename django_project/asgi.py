@@ -1,5 +1,3 @@
-"""ASGI entry point (not used by Vercel; kept for completeness)."""
-
 import os
 
 from django.core.asgi import get_asgi_application

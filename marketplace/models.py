@@ -1,25 +1,3 @@
-"""
-The six tables of database/schema.sql as Django models.
-
-These classes do not create the tables; schema.sql did. They describe the tables to Django
-so that views can read and write rows without hand-written SQL:
-
-    class Meta:
-        db_table = "listings"   # which table this class stands for
-        managed = False         # the table exists; Django never creates, alters or drops it
-
-Conventions:
-  * Field names are the column names. A ForeignKey named `user` is the column user_id.
-  * Primary keys are AutoField: the schema's INTEGER GENERATED ALWAYS AS IDENTITY.
-    PostgreSQL picks the id; Django never sends one.
-  * on_delete=PROTECT: the schema's REFERENCES have no ON DELETE clause, so PostgreSQL
-    refuses to delete a row that others point to. PROTECT makes Django refuse first.
-    The one exception is Message.listing (CASCADE): deleting a listing deletes its chat
-    messages first, then the listing, inside one transaction.
-  * The CHECK and UNIQUE constraints are in the database already. Repeating them here lets
-    Django check them before the database has to, so a form can show a message.
-"""
-
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
 from django.db.models import F, Q
@@ -28,26 +6,23 @@ from django.utils import timezone
 
 class UserManager(BaseUserManager):
     def get_by_natural_key(self, email):
-        # Log in with any capitalization of the email address.
         return self.get(email__iexact=email)
 
     def create_user(self, email, password, first_name, last_name):
         user = self.model(email=email.strip().lower(), first_name=first_name, last_name=last_name)
-        user.set_password(password)  # stores a salted hash, never the password itself
+        user.set_password(password)
         user.save()
         return user
 
 
 class User(AbstractBaseUser):
-    """A student who buys and sells. This table is also the login table (AUTH_USER_MODEL)."""
-
     user_id = models.AutoField(primary_key=True)
     first_name = models.CharField(max_length=50)
     last_name = models.CharField(max_length=50)
     email = models.EmailField(max_length=255, unique=True,
                               error_messages={"unique": "An account with this email already exists."})
-    password = models.TextField(db_column="password_hash")  # a hash like pbkdf2_sha256$...
-    last_login = None  # our users table has no last_login column
+    password = models.TextField(db_column="password_hash")
+    last_login = None
 
     objects = UserManager()
 
@@ -64,8 +39,6 @@ class User(AbstractBaseUser):
 
 
 class Textbook(models.Model):
-    """A book in the catalog. Many students can list copies of the same textbook."""
-
     textbook_id = models.AutoField(primary_key=True)
     title = models.CharField(max_length=255)
     author = models.CharField(max_length=150)
@@ -85,14 +58,12 @@ class Textbook(models.Model):
 
 
 class Listing(models.Model):
-    """One copy of a textbook offered for sale by a student. The core record (full CRUD)."""
-
     CONDITIONS = [(c, c) for c in ["New", "Like new", "Good", "Fair", "Poor"]]
     AVAILABLE, PENDING, SOLD = "Available", "Pending", "Sold"
     STATUSES = [(AVAILABLE, AVAILABLE), (PENDING, PENDING), (SOLD, SOLD)]
 
     listing_id = models.AutoField(primary_key=True)
-    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="listings")  # the seller
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="listings")
     textbook = models.ForeignKey(Textbook, on_delete=models.PROTECT, related_name="listings")
     price = models.DecimalField(max_digits=10, decimal_places=2)
     condition = models.CharField(max_length=50, choices=CONDITIONS)
@@ -114,8 +85,6 @@ class Listing(models.Model):
 
 
 class Order(models.Model):
-    """A purchase request for a listing. UNIQUE(listing_id): a listing is sold at most once."""
-
     PENDING, COMPLETED, CANCELLED = "Pending", "Completed", "Cancelled"
     STATUSES = [(PENDING, PENDING), (COMPLETED, COMPLETED), (CANCELLED, CANCELLED)]
 
@@ -140,8 +109,6 @@ class Order(models.Model):
 
 
 class Message(models.Model):
-    """A chat message between a buyer and a seller about one listing."""
-
     message_id = models.AutoField(primary_key=True)
     sender = models.ForeignKey(User, on_delete=models.PROTECT, related_name="sent_messages")
     receiver = models.ForeignKey(User, on_delete=models.PROTECT, related_name="received_messages")
@@ -163,8 +130,6 @@ class Message(models.Model):
 
 
 class Review(models.Model):
-    """A buyer's rating of the seller after a completed order. UNIQUE(order_id): one per order."""
-
     RATINGS = [(5, "5 - Excellent"), (4, "4 - Good"), (3, "3 - Okay"), (2, "2 - Poor"), (1, "1 - Terrible")]
 
     review_id = models.AutoField(primary_key=True)
