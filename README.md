@@ -57,15 +57,15 @@ The 12 automated tests cover public pages, listing CRUD and validation, combined
 
 ## Team contributions
 
-**Dan** Database Design and Structure: ER diagram, schema.sql, tables, foreign keys, and constraints.
+**Daniel**: Database Design and Structure: ER diagram, schema.sql, tables, foreign keys, and constraints.
 
-**Jerome** Backend and Core Functionality: Django models, views, CRUD, database connections, and validation.
+**Jerome**: Backend and Core Functionality: Django models, views, CRUD, database connections, and validation.
 
-**Bobby** Frontend and User Experience: HTML, Bootstrap, navigation, forms, and page layout.
+**Bobby**: Frontend and User Experience: HTML, Bootstrap, navigation, forms, and page layout.
 
-**Veronica** Advanced Features and Database Operations: Tranactions, dashboard, search/filtering, and multi-table queries.
+**Veronica**: Advanced Features and Database Operations: Tranactions, dashboard, search/filtering, and multi-table queries.
 
-**Truphena** Deployment, Testing, and Additional Features: Vercel, Neon configuration, second additional feature, testing, and README.
+**Truphena**: Deployment, Testing, and Additional Features: Vercel, Neon configuration, second additional feature, testing, and README.
 
 ## AI use
 
