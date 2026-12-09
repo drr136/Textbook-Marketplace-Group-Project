@@ -2,7 +2,10 @@
 {% block title %}My orders{% endblock %}
 {# Context: bought_orders, sold_orders (each order has .listing.textbook, .listing.user, .buyer, total_price, status, purchase_date) #}
 {% block content %}
-<h1 class="h3 mb-3">My orders</h1>
+<div class="d-flex flex-wrap align-items-center gap-2 justify-content-between mb-3">
+  <h1 class="h3 mb-0">My orders</h1>
+  <a href="{% url 'order_export' %}" class="btn btn-outline-dark btn-sm">Download order history (CSV)</a>
+</div>
 
 <h2 class="h5">Books I bought</h2>
 <div class="table-responsive mb-4">

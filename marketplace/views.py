@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
-from django.db.models import Avg, Q
+from django.db.models import Avg, Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -40,7 +40,22 @@ def profile(request, pk):
 
 def listing_list(request):
     listings = Listing.objects.filter(status=Listing.AVAILABLE).select_related("textbook", "user")
-    return render(request, "listings/list.html", {"listings": listings})
+    query = request.GET.get("q", "").strip()
+    subject = request.GET.get("subject", "").strip()
+    condition = request.GET.get("condition", "").strip()
+    if query:
+        listings = listings.filter(Q(textbook__title__icontains=query)
+                                   | Q(textbook__author__icontains=query)
+                                   | Q(textbook__isbn__icontains=query))
+    if subject:
+        listings = listings.filter(textbook__subject__iexact=subject)
+    if condition:
+        listings = listings.filter(condition__iexact=condition)
+    return render(request, "listings/list.html", {
+        "listings": listings.order_by("-date_listed", "-pk"),
+        "conditions": Listing.CONDITIONS,
+        "selected_condition": condition,
+    })
 
 
 def listing_detail(request, pk):
@@ -66,6 +81,13 @@ def listing_create(request):
     return render(request, "listings/form.html", {"form": form})
 
 
+def _listing_for_change(request, pk):
+    listings = Listing.objects.select_related("textbook")
+    if request.method == "POST":
+        listings = listings.select_for_update(of=("self",))
+    return get_object_or_404(listings, pk=pk)
+
+
 def _refuse_change(request, listing):
     if listing.user_id != request.user.pk:
         messages.error(request, "You can only change your own listings.")
@@ -77,8 +99,9 @@ def _refuse_change(request, listing):
 
 
 @login_required
+@transaction.atomic
 def listing_update(request, pk):
-    listing = get_object_or_404(Listing.objects.select_related("textbook"), pk=pk)
+    listing = _listing_for_change(request, pk)
     refused = _refuse_change(request, listing)
     if refused:
         return refused
@@ -91,8 +114,9 @@ def listing_update(request, pk):
 
 
 @login_required
+@transaction.atomic
 def listing_delete(request, pk):
-    listing = get_object_or_404(Listing.objects.select_related("textbook"), pk=pk)
+    listing = _listing_for_change(request, pk)
     refused = _refuse_change(request, listing)
     if refused:
         return refused
@@ -189,5 +213,27 @@ def review_create(request, order_pk):
     return render(request, "reviews/form.html", {"form": form, "order": order})
 
 
+# ---------------------------------------------------------------- dashboard
 def dashboard(request):
-    return render(request, "dashboard.html")
+    completed = Order.objects.filter(status=Order.COMPLETED)
+    completed_sale = Q(order__status=Order.COMPLETED)
+    by_subject = (
+        Listing.objects.values("textbook__subject")
+        .annotate(
+            total_listings=Count("pk"),
+            available_listings=Count("pk", filter=Q(status=Listing.AVAILABLE)),
+            completed_sales=Count("order", filter=completed_sale),
+            total_revenue=Sum("order__total_price", filter=completed_sale, default=0),
+        )
+        .order_by("-completed_sales", "-total_listings", "textbook__subject")
+    )
+    return render(request, "dashboard.html", {
+        "total_listings": Listing.objects.count(),
+        "available_listings": Listing.objects.filter(status=Listing.AVAILABLE).count(),
+        "pending_orders": Order.objects.filter(status=Order.PENDING).count(),
+        "completed_sales_count": completed.count(),
+        "total_revenue": completed.aggregate(total=Sum("total_price", default=0))["total"],
+        "subject_summary": by_subject,
+        "recent_sales": completed.select_related("buyer", "listing__textbook")
+                                 .order_by("-purchase_date", "-pk")[:5],
+    })
