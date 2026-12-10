@@ -69,4 +69,4 @@ The 12 automated tests cover public pages, listing CRUD and validation, combined
 
 ## AI use
 
-We used AI to brainstorm six database constraints, double-check the SQL schema against the Django models, and edit the README. AI helped fix checkout and dashboard errors and tests.
+We used AI to brainstorm six database constraints, double-check the SQL schema against the Django models, and edit the README. AI helped fix checkout and dashboard errors and tests. Lastly, we used AI to help troubleshoot deployment issues when publishing our web application through Vercel.
