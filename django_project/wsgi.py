@@ -1,5 +1,3 @@
-"""WSGI entry point. Vercel finds it through WSGI_APPLICATION in settings.py."""
-
 import os
 
 from django.core.wsgi import get_wsgi_application

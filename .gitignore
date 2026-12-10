@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Vercel linkage, local environment variants, and collected Django assets
+.vercel/
+.env.*
+!.env.example
+/staticfiles/

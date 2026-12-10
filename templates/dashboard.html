@@ -81,11 +81,15 @@
       {% for order in recent_sales %}
         <tr style="border-bottom: 1px solid #ddd;">
           <td style="padding: 0.75rem;">
-            <a href="{% url 'orders:detail' order.pk %}">#{{ order.pk }}</a>
+            {% if user.pk == order.buyer_id or user.pk == order.listing.user_id %}
+              <a href="{% url 'order_detail' order.pk %}">#{{ order.pk }}</a>
+            {% else %}
+              #{{ order.pk }}
+            {% endif %}
           </td>
           <td style="padding: 0.75rem;">{{ order.listing.textbook.title }}</td>
           <td style="padding: 0.75rem;">{{ order.listing.textbook.subject }}</td>
-          <td style="padding: 0.75rem;">{{ order.buyer.username }}</td>
+          <td style="padding: 0.75rem;">{{ order.buyer.first_name }}</td>
           <td style="padding: 0.75rem;">${{ order.total_price|floatformat:2 }}</td>
         </tr>
       {% empty %}

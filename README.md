@@ -1,22 +1,72 @@
-# Textbook-Marketplace-Group-Project
+# Textbook Marketplace
 
-## Run it locally
+Students can sell used course books on campus and find a copy by title, author, ISBN, subject, or condition. Anyone can browse listings and the sales dashboard. A student who signs in can post a book, message a seller, request a purchase, and review a completed sale. The app records the agreed price and order status. Students arrange the exchange themselves.
 
-Needs Python 3.12.
+## Run locally
 
-```bash
+Use Python 3.12 and the team's PostgreSQL database on Neon.
+
+```sh
 python3.12 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env               # then paste the team's Neon connection string into DATABASE_URL
-python manage.py runserver         # open http://127.0.0.1:8000
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
 ```
 
-There is no `migrate` step. The tables are created by `database/schema.sql` (already run on Neon),
-and the app's database role can read and write rows but cannot create or change tables.
+On Windows PowerShell, use `py -3.12 -m venv .venv`, `.\.venv\Scripts\Activate.ps1`, and `Copy-Item .env.example .env`.
 
-Demo data: `python manage.py seed_demo --reset` deletes every row in the six tables and refills them
-(12 users, 36 textbooks, 48 listings, 18 orders, messages and reviews). Demo logins are
-`buyer@example.edu` and `seller@example.edu`, with the password set as `SEED_PASSWORD` in `.env`.
+1. Set `DATABASE_URL` in `.env` to the pooled connection string for the team's application role. Keep the TLS options supplied by Neon. For a persistent local login, also set `SECRET_KEY` to a private random value. Generate one locally with `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`.
+2. Run `python manage.py check`, then `python manage.py runserver`. Open <http://127.0.0.1:8000/>.
+3. The team database already has the six tables and demo data. The schema is managed with SQL. When preparing a **fresh, empty database**, apply `database/schema.sql` once with a role allowed to create tables. To populate that empty database, set a private `SEED_PASSWORD` and run `python manage.py seed_demo`. The seed creates 48 listings. Demo accounts include `buyer@example.edu` and `seller@example.edu`. Share their password privately for the class demo.
 
-On Vercel, set `DATABASE_URL` and `SECRET_KEY` in Project → Settings → Environment Variables.
+## Behind the product
+
+The Django models map directly to the six tables in the ER diagram. The application role reads and writes rows. Schema changes belong to the database owner. [Database schema](database/schema.sql) · [ER diagram](database/er_diagram.png)
+
+| Page or action | Database activity |
+| --- | --- |
+| Browse and listing details | Join available listings to textbooks and sellers. Details also load the seller's reviews. |
+| Sell, edit, or delete a book | Insert, update, or delete a listing. The form rejects negative prices. Only the seller can change a listing, and a listing with an order is protected. |
+| Accounts, messages, and reviews | Registration inserts a user with a hashed password. A message records both participants and its listing. A completed order can receive one buyer review. |
+| Orders | Join orders, listings, textbooks, and users. Buyers see purchases and sellers see sales. The order stores the price agreed at reservation time. |
+| Dashboard | Group listings by textbook subject and compute counts and completed-sale revenue. Pending reservations contribute to the pending count. |
+
+**What the purchase transaction protects.** When a buyer submits a request, Django opens a PostgreSQL transaction and locks the listing row. After checking availability and ownership, it inserts a pending order and marks the listing pending. Both writes commit together. A second buyer waits for the lock and then sees the updated status. Seller confirmation updates the order to Completed and the listing to Sold together. Cancelling a pending request removes that order and reopens the listing in one transaction, which frees the unique order slot for another buyer. [Order views](marketplace/order_views.py)
+
+## Additional features
+
+- **Search and filters.** Students can combine title, author, or ISBN search with subject and condition filters on Browse.
+- **Download my order history.** Open **Orders → Download order history (CSV)**. Each row shows whether the student bought or sold the book, its title, the order date in New York time, the agreed price in dollars, and its status. The export uses the signed-in student's account to select rows. A new account gets a file with column headings.
+
+## Deployment on Vercel and Neon
+
+1. In the repository owner's Vercel account, import `drr136/Textbook-Marketplace-Group-Project` or open its existing project. Use the repository root, the Django framework preset, and the branch containing the team's reviewed code. The preset discovers `manage.py`, reads `django_project.wsgi.application`, and collects the static files.
+2. In **Settings → Environment Variables**, set `DATABASE_URL` to the team's pooled Neon application-role URL and `SECRET_KEY` to a stable, privately generated Django key. Set the variables for Production and any Preview environment being tested. A Neon test branch can supply the Preview URL within the same project. Keep demo seed credentials out of the deployment.
+3. Enable Vercel's system environment variables. Django accepts the deployment, branch, and production hostnames Vercel supplies. For another project domain, add its exact hostname to `DJANGO_ALLOWED_HOSTS` (comma-separated). Public deployments disable debug mode, require a TLS database connection, and send login and CSRF cookies over HTTPS.
+4. Deploy after setting the variables. Open the Production domain in a signed-out private window on a laptop and a phone. Check Browse and Dashboard, then sign in with the demo accounts and exercise the order flow and CSV download. Submit the verified Production URL on Canvas with the demo credentials. Tag the integrated commit `final` once it is the revision the team will demo.
+
+## Testing
+
+The test suite uses Django's temporary PostgreSQL test database. Point the test command at a local PostgreSQL instance with permission to create a test database. It installs the team's SQL schema in the temporary database. For example, with a local PostgreSQL role matching your operating system account:
+
+```sh
+DATABASE_URL=postgresql://localhost/postgres python manage.py test marketplace
+```
+
+The 12 automated tests cover public pages, listing CRUD and validation, combined search filters, registration and login, messaging, owner permissions, CSRF, reservations and rollback, cancellation and rebooking, reviews, dashboard totals, CSV privacy, and Vercel settings. To reproduce the transaction rollback test, run `python manage.py test marketplace.tests.MarketplaceTests.test_purchase_is_rolled_back_if_listing_update_fails` with the same local database setting. [Test suite](marketplace/tests.py)
+
+## Team contributions
+
+**Daniel**: Database Design and Structure: ER diagram, schema.sql, tables, foreign keys, and constraints.
+
+**Jerome**: Backend and Core Functionality: Django models, views, CRUD, database connections, and validation.
+
+**Bobby**: Frontend and User Experience: HTML, Bootstrap, navigation, forms, and page layout.
+
+**Veronica**: Advanced Features and Database Operations: Tranactions, dashboard, search/filtering, and multi-table queries.
+
+**Truphena**: Deployment, Testing, and Additional Features: Vercel, Neon configuration, second additional feature, testing, and README.
+
+## AI use
+
+We used AI to brainstorm six database constraints, double-check the SQL schema against the Django models, and edit the README. AI helped fix checkout and dashboard errors and tests. Lastly, we used AI to help troubleshoot deployment issues when publishing our web application through Vercel.

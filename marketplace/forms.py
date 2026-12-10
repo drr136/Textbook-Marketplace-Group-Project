@@ -1,10 +1,3 @@
-"""
-Forms: what users type, checked before anything is written to the database.
-
-Each form gives the user a readable message when the input is wrong. The database's own
-constraints (CHECK, UNIQUE, NOT NULL in schema.sql) stay the last line of protection.
-"""
-
 import re
 
 from django import forms
@@ -25,7 +18,6 @@ class RegisterForm(forms.ModelForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
-        # users.email is UNIQUE; check case-insensitively so A@x.edu and a@x.edu are one account.
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("An account with this email already exists. Try logging in.")
         return email
@@ -36,7 +28,6 @@ class RegisterForm(forms.ModelForm):
         if p1 and p2 and p1 != p2:
             self.add_error("password2", "The two passwords do not match.")
         elif p1:
-            # Django's password rules: long enough, not too common, not all digits, not like your name.
             user = User(email=cleaned.get("email", ""), first_name=cleaned.get("first_name", ""),
                         last_name=cleaned.get("last_name", ""))
             try:
@@ -47,7 +38,7 @@ class RegisterForm(forms.ModelForm):
 
     def save(self, commit=True):
         user = super().save(commit=False)
-        user.set_password(self.cleaned_data["password1"])  # store the hash, not the password
+        user.set_password(self.cleaned_data["password1"])
         if commit:
             user.save()
         return user
@@ -61,8 +52,6 @@ class LoginForm(AuthenticationForm):
 
 
 class ListingForm(forms.ModelForm):
-    """Create a listing. The seller and the status are set by the view, not typed by the user."""
-
     class Meta:
         model = Listing
         fields = ["textbook", "price", "condition", "description"]
@@ -75,15 +64,12 @@ class ListingForm(forms.ModelForm):
 
     def clean_price(self):
         price = self.cleaned_data["price"]
-        # Same rule as CHECK (price >= 0) in schema.sql, but with a message instead of an error page.
         if price < 0:
             raise forms.ValidationError("Price cannot be negative. Enter 0 or more.")
         return price
 
 
 class ListingUpdateForm(ListingForm):
-    """Edit a listing: the same fields, plus the status."""
-
     class Meta(ListingForm.Meta):
         fields = ListingForm.Meta.fields + ["status"]
 
@@ -98,11 +84,11 @@ class TextbookForm(forms.ModelForm):
     def clean_isbn(self):
         isbn = self.cleaned_data.get("isbn")
         if not isbn:
-            return None  # NULL in the database; UNIQUE allows many textbooks without an ISBN
+            return None
         isbn = re.sub(r"[\s-]", "", isbn).upper()
         if not re.fullmatch(r"\d{13}|\d{9}[\dX]", isbn):
             raise forms.ValidationError("Enter a 10- or 13-digit ISBN, e.g. 978-0-13-468599-1.")
-        return isbn  # the UNIQUE check then runs on this cleaned value
+        return isbn
 
 
 class MessageForm(forms.ModelForm):

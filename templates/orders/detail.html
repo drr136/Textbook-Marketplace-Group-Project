@@ -14,7 +14,17 @@
       <dt class="col-sm-4">Status</dt><dd class="col-sm-8">{{ order.status }}</dd>
     </dl>
   </div>
-  <div class="mt-3 d-flex gap-2">
+  <div class="mt-3 d-flex flex-wrap gap-2">
+    {% if order.status == 'Pending' %}
+      {% if user == order.listing.user %}
+        <form method="post" action="{% url 'confirm_order' order.pk %}">
+          {% csrf_token %}<button class="btn btn-dark" type="submit">Confirm sale</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{% url 'cancel_order' order.pk %}">
+        {% csrf_token %}<button class="btn btn-outline-secondary" type="submit">Cancel request</button>
+      </form>
+    {% endif %}
     {% if user == order.buyer and order.status == 'Completed' and not has_reviewed %}
       <a href="{% url 'review_create' order.pk %}" class="btn btn-dark">Review the seller</a>
     {% elif has_reviewed %}
